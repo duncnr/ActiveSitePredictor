@@ -1,26 +1,24 @@
 {-# LANGUAGE OverloadedStrings #-}
 
 module Data.Parser 
-   (AtomSite(..), Atom(..), AminoAcid(..), parser_pipe)
+   (AtomSite(..), AminoAcid(..), parser_pipe)
    where
 
 ------------------------------------------
--- TODO: find column indicies by header --
+-- TODO: add edge case error raising    --
 ------------------------------------------
 
+import Data.Space3D
 import qualified Data.ByteString.Lazy.Char8 as BSlc
 import Data.Char
 import Text.Read (readMaybe)
 
 data AtomSite = 
    AtomSite {
-      atom_id :: Int,
-      atom_type :: Atom,
-      x_coord :: Double,
-      y_coord :: Double,
-      z_coord :: Double,
-      aa_seq_id :: Int,
-      aa_type :: AminoAcid }
+      a_type :: String,
+      aa_id :: Int,
+      aa_type :: AminoAcid,
+      coord :: Point }
    deriving 
       (Show)
 
@@ -29,12 +27,7 @@ newtype Error = Error String
       (Show)
 
 data CIF_Token = 
-   ArtifactID Int | Coord Double | CIF_Atom Atom | CIF_AminoAcid AminoAcid
-   deriving
-      (Show)
-
-data Atom =
-   Ca | Fl | Ni | Ox | Su
+   ArtifactID Int | Coord Double | CIF_AminoAcid AminoAcid | CIF_Atom String
    deriving
       (Show)
 
@@ -52,13 +45,13 @@ parser_pipe = check_structure . get_structure .
 -- break lines of cif file
 --    atom spatial arrangement lines take the form 
 --    ATOM/HETATM A_ID A_TYPE ... AA_TYPE AA_ID ... COORDS (X,Y,Z) ...
-trim_cif :: BSlc.ByteString -> [BSlc.ByteString]
-trim_cif = get_atom_table . BSlc.lines
+trim_cif :: BSlc.ByteString -> ([Int],[BSlc.ByteString])
+trim_cif = get_headers_atoms . get_table . BSlc.lines
 
-get_atom_table :: [BSlc.ByteString] -> [BSlc.ByteString]
-get_atom_table = takeWhile pred2 . dropWhile pred1   
+get_table :: [BSlc.ByteString] -> [BSlc.ByteString]
+get_table = takeWhile pred2 . dropWhile pred1   
    where
-      pred1 = (/= "_atom_site.pdbx_PDB_model_num") . 
+      pred1 = (/= "_atom_site.group_PDB") . 
          BSlc.dropWhileEnd isSpace .
          BSlc.dropWhile isSpace 
 
@@ -66,13 +59,29 @@ get_atom_table = takeWhile pred2 . dropWhile pred1
          BSlc.dropWhileEnd isSpace . 
          BSlc.dropWhile isSpace
       
--- break lines into consumable chunks
-break_lines :: [BSlc.ByteString] -> [[(Int, BSlc.ByteString)]]
-break_lines = map break_entry
+get_headers_atoms :: [BSlc.ByteString] -> ([Int],[BSlc.ByteString])
+get_headers_atoms = index_headers . break (\x -> "ATOM" == BSlc.take 4 x)
 
-break_entry :: BSlc.ByteString -> [(Int, BSlc.ByteString)]
-break_entry e = clean_entry [ y | (x,y) <- zip [1..] (BSlc.words e), 
-   x `elem` [1,2,3,6,9,11,12,13] ]
+index_headers :: 
+   ([BSlc.ByteString],[BSlc.ByteString]) -> ([Int],[BSlc.ByteString])
+index_headers (hs,as) = ([ x | (h,x) <- zip hs [0..],
+   dwe h == "_atom_site.group_PDB" || -- 0
+   dwe h == "_atom_site.label_atom_id" || -- 3
+   dwe h == "_atom_site.label_comp_id" || -- 5
+   dwe h == "_atom_site.label_seq_id" || -- 8
+   dwe h == "_atom_site.Cartn_x" || -- 10
+   dwe h == "_atom_site.Cartn_y" || -- 11
+   dwe h == "_atom_site.Cartn_z"], as) -- 12
+   where
+      dwe = BSlc.dropWhileEnd isSpace . BSlc.dropWhile isSpace
+
+-- break lines into consumable chunks
+break_lines :: ([Int],[BSlc.ByteString]) -> [[(Int, BSlc.ByteString)]]
+break_lines (hs,es) = map (break_entry hs) es
+
+break_entry :: [Int] -> BSlc.ByteString -> [(Int, BSlc.ByteString)]
+break_entry hs e = clean_entry [ y | (x,y) <- zip [0..] (BSlc.words e), 
+   x `elem` hs ]
 
 clean_entry :: [BSlc.ByteString] -> [(Int, BSlc.ByteString)]
 clean_entry = zip [0..] 
@@ -95,43 +104,32 @@ unpack_line :: [(Int, BSlc.ByteString)] -> [Either Error CIF_Token]
 unpack_line ((i,e):es) 
    | BSlc.unpack e == "HETATM" = []
    | i == 0 = unpack_line es
-   | otherwise =  lex_tokens i (BSlc.unpack e) : unpack_line es
+   | otherwise = lex_tokens i (BSlc.unpack e) : unpack_line es
 unpack_line [] = []
 
 lex_tokens :: Int -> String -> Either Error CIF_Token
 lex_tokens i d 
-   | i == 2 = case to_atom d of 
-      Left x -> Left x
-      Right a -> Right (CIF_Atom a)
-   | i == 3 = case to_amino_acid d of
+   | i == 1 = Right (CIF_Atom d)
+   | i == 2 = case to_amino_acid d of
       Left x -> Left x
       Right aa -> Right (CIF_AminoAcid aa)
-   | i `elem` [1,4] = case to_int d of
+   | i == 3 = case to_int d of
       Left x -> Left x
       Right id -> Right (ArtifactID id)
-   | i `elem` [5..7] = case to_coord d of
+   | i `elem` [4..6] = case to_coord d of
       Left x -> Left x
       Right c -> Right (Coord c)
-   | otherwise = Left (Error "unkown or invalid token")
+   | otherwise = Left (Error $ "unkown or invalid token: " ++ d)
 
 to_int :: String -> Either Error Int
 to_int s = case readMaybe s of
-   Nothing -> Left (Error "cannot convert string to ID")
+   Nothing -> Left (Error $ "cannot convert string to ID: " ++ s)
    Just x -> Right x
 
 to_coord :: String -> Either Error Double
 to_coord s = case readMaybe s of
-   Nothing -> Left (Error "cannot convert string to Coordinate")
+   Nothing -> Left (Error $ "cannot convert string to Coordinate: " ++ s)
    Just x -> Right x
-
-to_atom :: String -> Either Error Atom
-to_atom a 
-   | a == "C" = Right Ca
-   | a == "F" = Right Fl
-   | a == "N" = Right Ni
-   | a == "O" = Right Ox
-   | a == "S" = Right Su
-   | otherwise = Left (Error "unknown or invalid atom")
 
 to_amino_acid :: String -> Either Error AminoAcid
 to_amino_acid aa
@@ -151,17 +149,17 @@ to_amino_acid aa
    | aa == "PHE" = Right F
    | aa == "PRO" = Right P
    | aa == "SER" = Right S
-   | aa == "THY" = Right T
+   | aa == "THR" = Right T
    | aa == "TRP" = Right W
    | aa == "TYR" = Right Y
    | aa == "VAL" = Right V
-   | otherwise = Left (Error "unknown or invalid amino acid")
+   | otherwise = Left (Error $ "unknown or invalid amino acid: " ++ aa)
 
 -- use tokens to construct atomsites
 check_structure :: [Either Error AtomSite] -> [AtomSite]
-check_structure (as:ass) = case as of
+check_structure (a:as) = case a of
    Left (Error x) -> error ("ERROR: " ++ x)
-   Right s -> s : check_structure ass
+   Right s -> s : check_structure as
 check_structure [] = []
 
 get_structure :: [[CIF_Token]] -> [Either Error AtomSite]
@@ -172,19 +170,17 @@ get_structure [] = []
 
 construct_atom_site :: [CIF_Token] -> Either Error AtomSite
 construct_atom_site 
-   (ArtifactID (a_id):
-   CIF_Atom (a_t):
+   (CIF_Atom (a_t):
    CIF_AminoAcid (aa_t):
    ArtifactID (aa_id):
-   Coord (x_c):
-   Coord (y_c):
-   Coord (z_c):[]) = Right (AtomSite {
-      atom_id = a_id,
-      atom_type = a_t,
-      x_coord = x_c,
-      y_coord = y_c,
-      z_coord = z_c,
-      aa_seq_id = aa_id,
-      aa_type = aa_t})
-construct_atom_site _ = Left (Error "not enough or too many artifacts to parse")
+   Coord (x):
+   Coord (y):
+   Coord (z):[]) = Right (AtomSite {
+      a_type = a_t,
+      aa_id = aa_id,
+      aa_type = aa_t,
+      coord = Point x y z })
+construct_atom_site as = Left (Error $
+   "not enough or too many artifacts to parse: " ++ show (length as) ++
+   "\nartifacts:\n" ++ show as)
 

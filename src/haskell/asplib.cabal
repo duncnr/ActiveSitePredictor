@@ -21,6 +21,9 @@ foreign-library asplib
 	other-modules:
 	    ASPLib
 	    Data.Retrieval
+       Data.Parser
+       Data.Aggregate
+       Data.Space3D
 
 	build-depends:
 	    base,

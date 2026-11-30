@@ -5,6 +5,7 @@ module Data.Retrieval (retrieval_pipe) where
 
 import Network.HTTP.Req
 import qualified Data.Text as T
+import qualified Data.Char as C
 import qualified Data.ByteString.Lazy as BSl
 import qualified Codec.Compression.GZip as GZ
 
@@ -20,7 +21,7 @@ get_RCSB_path eID = https
    "structures" /: 
    "all" /:
    "mmCIF" /:
-   T.append (T.pack eID) ".cif.gz"
+   T.append (T.pack $ map C.toLower eID) ".cif.gz"
 
 get_data :: Url Https -> IO BSl.ByteString
 get_data path = runReq defaultHttpConfig $ do 
