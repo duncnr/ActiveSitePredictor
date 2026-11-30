@@ -42,7 +42,12 @@ add_executable(${PROJECT_NAME} ${SOURCES})
 
 target_include_directories(${PROJECT_NAME} PRIVATE
 	src/cpp
+   "${GHC_INCLUDE_DIR}"
+   "${HASKELL_STUB_DIR}"
 )
+
+message(STATUS "\n\nGHC include: ${GHC_INCLUDE_DIR}")
+message(STATUS "\n\nHaskell stub: ${HASKELL_STUB_DIR}\n\n")
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
 	${HASKELL_LIBRARY}
@@ -55,6 +60,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 
 # Haskell library linkage
 add_dependencies(${PROJECT_NAME} haskell_asp)
+
 if(NOT WIN32)
    target_link_libraries(${PROJECT_NAME} PRIVATE
       ${GHC_RTS_LIBRARY}

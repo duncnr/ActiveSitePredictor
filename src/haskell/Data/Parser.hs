@@ -143,7 +143,7 @@ to_amino_acid aa
    | aa == "GLY" = Right G
    | aa == "HIS" = Right H
    | aa == "ILE" = Right I
-   | aa == "LUE" = Right L
+   | aa == "LEU" = Right L
    | aa == "LYS" = Right K
    | aa == "MET" = Right M
    | aa == "PHE" = Right F

@@ -18,6 +18,11 @@ if (WIN32)
 	set(HASKELL_LIBRARY "${HASKELL_LIBRARY}/asplib.dll")
 endif()
 
+# Locate the generated Haskell FFI header
+get_filename_component(HASKELL_LIBRARY_DIR "${HASKELL_LIBRARY}" DIRECTORY)
+set(HASKELL_STUB_DIR "${HASKELL_LIBRARY_DIR}/asplib-tmp")
+set(HASKELL_STUB_DIR "${HASKELL_STUB_DIR}" PARENT_SCOPE)
+
 # retrieve src files
 file(GLOB_RECURSE HASKELL_SOURCES CONFIGURE_DEPENDS "${HASKELL_SRC_DIR}/*")
 
@@ -60,3 +65,16 @@ if(NOT WIN32)
 
   set(GHC_RTS_LIBRARY ${GHC_RTS_LIBRARY} PARENT_SCOPE)
 endif()
+
+# Locate the GHC FFI headers
+find_program(GHC_PKG ghc-pkg REQUIRED)
+
+execute_process(
+   COMMAND ${GHC_PKG} field rts include-dirs --simple-output
+   OUTPUT_VARIABLE GHC_INCLUDE_DIR
+   OUTPUT_STRIP_TRAILING_WHITESPACE
+   COMMAND_ERROR_IS_FATAL ANY
+)
+
+set(GHC_INCLUDE_DIR "${GHC_INCLUDE_DIR}" PARENT_SCOPE)
+

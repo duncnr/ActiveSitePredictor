@@ -15,9 +15,8 @@ import Foreign.Marshal.Array
 -- import Data.Score -- find neighbors
 
 -- cpp calls
-foreign export ccall get_map :: CString -> Ptr CSize -> IO (Ptr Point)
-
-foreign export ccall _free :: Ptr a -> IO ()
+foreign export ccall getMap :: CString -> Ptr CSize -> IO (Ptr Point)
+foreign export ccall freePoints :: Ptr a -> IO ()
 
 debug_pipe :: String -> IO [Point]
 debug_pipe id = 
@@ -34,8 +33,8 @@ main =
       as <- debug_pipe id
       mapM_ print $ (take 10 $ as)
 
-get_map :: CString -> Ptr CSize -> IO (Ptr Point)
-get_map cid lp = 
+getMap :: CString -> Ptr CSize -> IO (Ptr Point)
+getMap cid lp = 
    do
       id <- peekCString cid
       d <- retrieval_pipe id
@@ -47,5 +46,5 @@ get_map cid lp =
 get_aa_points :: [AminoAcidSite] -> [Point]
 get_aa_points = map coords
    
-_free :: Ptr a -> IO ()
-_free = free
+freePoints :: Ptr a -> IO ()
+freePoints = free
