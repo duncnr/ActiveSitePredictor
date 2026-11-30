@@ -15,9 +15,9 @@ import Foreign.Marshal.Array
 -- import Data.Score -- find neighbors
 
 -- cpp calls
--- foreign export ccall get_map :: CString -> Ptr CSize -> IO (Ptr Point)
+foreign export ccall get_map :: CString -> Ptr CSize -> IO (Ptr Point)
 
--- foreign export ccall _free :: Ptr a -> IO ()
+foreign export ccall _free :: Ptr a -> IO ()
 
 debug_pipe :: String -> IO [Point]
 debug_pipe id = 
