@@ -72,6 +72,8 @@ struct Window {
 	Mesh mesh;
 
 	glm::vec3 camera_pos = {};
+	glm::vec3 points_avg = {};
+	std::vector<glm::vec4> points = {};
 
 	bool init_glfw();
 	void free_glfw();
@@ -111,9 +113,9 @@ struct Window {
 	void free_vulkan();
 
 	bool should_close();
-	bool draw_swapchain(const std::vector<glm::vec4>& points);
-	void present_swapchain(const std::vector<glm::vec4>& points);
-	double draw(const std::vector<glm::vec4>& points); // returns frametime
+	bool draw_swapchain();
+	void present_swapchain();
+	double draw(); // returns frametime
 
 	Window();
 	~Window();

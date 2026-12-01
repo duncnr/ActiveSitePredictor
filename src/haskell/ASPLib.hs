@@ -19,14 +19,14 @@ foreign export ccall getMap :: CString -> Ptr CSize -> IO (Ptr Point)
 foreign export ccall freePoints :: Ptr a -> IO ()
 
 debug_pipe :: String -> IO [Point]
-debug_pipe id = 
+debug_pipe id =
    do
       d <- retrieval_pipe id
       return (get_aa_points $ aggregate_pipe $ parser_pipe d)
 
 main :: IO ()
-main = 
-   do 
+main =
+   do
       putStrLn "Enter RCSB protein ID: "
       id <- getLine
       putStrLn "First 10: "
@@ -34,7 +34,7 @@ main =
       mapM_ print $ (take 10 $ as)
 
 getMap :: CString -> Ptr CSize -> IO (Ptr Point)
-getMap cid lp = 
+getMap cid lp =
    do
       id <- peekCString cid
       d <- retrieval_pipe id
@@ -45,6 +45,6 @@ getMap cid lp =
 
 get_aa_points :: [AminoAcidSite] -> [Point]
 get_aa_points = map coords
-   
+
 freePoints :: Ptr a -> IO ()
 freePoints = free

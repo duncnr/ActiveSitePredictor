@@ -1,7 +1,5 @@
-#ifndef BOUNDARY_H
-#define BOUNDARY_H
+#pragma once
 
-#include <string>
 #include <vector>
 
 struct Point {
@@ -10,10 +8,6 @@ struct Point {
     double z;
 };
 
-void initialize_haskell(int argc, char** argv);
-
-void shutdown_haskell();
-
+void init_haskell(int argc, char** argv);
+void free_haskell();
 std::vector<Point> get_map(const char* rcsb_id);
-
-#endif
