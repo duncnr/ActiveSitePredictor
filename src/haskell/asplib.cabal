@@ -26,6 +26,7 @@ foreign-library asplib
        Data.Parser
        Data.Aggregate
        Data.Space3D
+       Data.Score
 
 	build-depends:
 	    base,
