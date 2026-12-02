@@ -61,12 +61,12 @@ struct Window {
 	VkPipelineLayout vk_graphics_pipeline_layout;
 	VkPipeline vk_graphics_pipeline;
 
-	size_t frame;
-	std::vector<Frame> frames;
-	size_t curtime;
+	size_t frame = 0;
+	std::vector<Frame> frames = {};
+	size_t curtime = 0;
 
-	uint32_t swapchain_image;
-	std::vector<SwapchainImage> swapchain_images;
+	uint32_t swapchain_image = 0;
+	std::vector<SwapchainImage> swapchain_images = {};
 
 	VmaAllocator vma_allocator;
 	Mesh mesh;
