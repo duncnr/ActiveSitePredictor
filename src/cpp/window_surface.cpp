@@ -184,7 +184,7 @@ void Window::free_frames() {
 
 // Presentation
 
-bool Window::draw_swapchain(const std::vector<glm::vec4>& points) {
+bool Window::draw_swapchain() {
 	auto& frame_data = this->frames[this->frame]; // current frame data
 
 	VkCommandBufferBeginInfo command_buffer_begin_info = {};
@@ -229,7 +229,7 @@ bool Window::draw_swapchain(const std::vector<glm::vec4>& points) {
 	VkDeviceSize offset = 0;
 	this->vkb_device_dispatch.cmdBindVertexBuffers(frame_data.command_buffer, 0, 1, &mesh.vertex_buffer.buffer, &offset);
 	//auto view = glm::lookAt(glm::vec3{cos(curtime * 0.0001) * 2, sin(curtime * 0.0001) * 2, 0.1f}, glm::vec3{}, glm::vec3{0, 0, -1});
-	auto view = glm::lookAt(camera_pos, glm::vec3{}, glm::vec3{0, 0, -1});
+	auto view = glm::lookAt(camera_pos + points_avg, points_avg, glm::vec3{0, 0, -1});
 	auto proj = glm::perspective(glm::radians(90.0f), static_cast<float>(vkb_swapchain.extent.width) / static_cast<float>(vkb_swapchain.extent.height), 1.0f, 1000.0f);
 	MeshPushConstants constants;
 	constants.inv_view_proj = proj * view;
@@ -251,7 +251,7 @@ bool Window::draw_swapchain(const std::vector<glm::vec4>& points) {
 	return true;
 }
 
-void Window::present_swapchain(const std::vector<glm::vec4>& points) {
+void Window::present_swapchain() {
 	auto& current_frame = this->frames[this->frame];
 
 	this->vkb_device_dispatch.waitForFences(1, &current_frame.fence_inflight, VK_TRUE, UINT64_MAX);
@@ -268,7 +268,7 @@ void Window::present_swapchain(const std::vector<glm::vec4>& points) {
 		return;
 	}
 
-	if (!draw_swapchain(points)) return;
+	if (!draw_swapchain()) return;
 
 	auto& current_swapchain_image = this->swapchain_images[this->swapchain_image];
 	VkSemaphore wait_semaphores[] = {current_frame.semaphore_available};
@@ -311,11 +311,11 @@ void Window::present_swapchain(const std::vector<glm::vec4>& points) {
 	}
 }
 
-double Window::draw(const std::vector<glm::vec4>& points) {
+double Window::draw() {
 	auto start = std::chrono::steady_clock::now();
 
 	glfwPollEvents();
-	present_swapchain(points);
+	present_swapchain();
 	this->frame = (this->frame + 1) % FRAMES_IN_FLIGHT;
 
 	auto end = std::chrono::steady_clock::now();

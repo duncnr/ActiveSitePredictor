@@ -10,6 +10,14 @@
       }
     },
     {
+      "name": "windows-release",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
     	"name": "linux-debug",
       "generator": "Unix Makefiles",
       "binaryDir": "${sourceDir}/build/${presetName}",

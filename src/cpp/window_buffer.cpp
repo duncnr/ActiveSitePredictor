@@ -21,10 +21,11 @@ void Window::free_allocator() {
 // https://danielsieger.com/blog/2021/03/27/generating-spheres.html
 std::vector<Vertex> uv_sphere(int n_slices, int n_stacks) {
 	constexpr float PI = 3.14159265359f;
+	constexpr float SCALE = 2.0f;
 	std::vector<Vertex> mesh;
 	std::vector<Vertex> vertices;
 
-	auto v0 = Vertex{{0, 0, 1}};
+	auto v0 = Vertex{glm::vec3{0, 0, 1} * SCALE};
 	vertices.push_back(v0);
 
 	for (int i = 0; i < n_stacks - 1; i++) {
@@ -34,11 +35,11 @@ std::vector<Vertex> uv_sphere(int n_slices, int n_stacks) {
 			auto x = std::sin(phi) * std::cos(theta);
 			auto y = std::sin(phi) * std::sin(theta);
 			auto z = std::cos(phi);
-			vertices.push_back(Vertex{{x, y, z}});
+			vertices.push_back(Vertex{glm::vec3{x, y, z} * SCALE});
 		}
 	}
 
-	auto v1 = Vertex{{0, 0, -1}};
+	auto v1 = Vertex{glm::vec3{0, 0, -1} * SCALE};
 	vertices.push_back(v1);
 
 	for (int i = 0; i < n_slices; ++i) {

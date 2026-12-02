@@ -1,4 +1,5 @@
 EXPORTS
 	hs_init
 	hs_exit
-    haskell_add
+    getMap
+    freePoints

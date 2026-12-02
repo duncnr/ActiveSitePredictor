@@ -49,18 +49,17 @@ get_aa_points :: [AminoAcidSite] -> [Point]
 get_aa_points = map coords
  
 debug_pipe :: String -> IO [Point]
-debug_pipe id = 
+debug_pipe id =
    do
       d <- retrieval_pipe id
       return (get_aa_points $ aggregate_pipe $ parser_pipe d)
 
 main :: IO ()
-main = 
-   do 
+main =
+   do
       putStrLn "Enter RCSB protein ID: "
       id <- getLine
       putStrLn "First 10: "
       as <- debug_pipe id
       mapM_ print $ (take 10 $ as)
-
 
