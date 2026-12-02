@@ -5,12 +5,16 @@ module Data.Aggregate
 import Data.Space3D
 import Data.Parser (AtomSite(..), AminoAcid(..))
 
+import qualified Data.List as L
+
 data AminoAcidSite = 
    AminoAcidSite {
       seq_id :: Int,
       aa :: AminoAcid,
       coords :: Point, 
-      side_chain_pos :: Point }
+      side_chain_pos :: (Point, Point) } 
+         -- (Ca position, side chain atom centroid)
+         --    centroid inclusive of Ca position
    deriving 
       (Show)
 
@@ -28,7 +32,7 @@ convert_atoms :: [[AtomSite]] -> [AminoAcidSite]
 convert_atoms = map (to_amino_acid_site)
 
 -- aggregate sublist of atoms relating to a single amino acid with an
---    average coordinate and added amino acid property
+--    average coordinate 
 to_amino_acid_site :: [AtomSite] -> AminoAcidSite
 to_amino_acid_site (a:as) = AminoAcidSite {
    seq_id = aa_id a,
@@ -39,22 +43,15 @@ to_amino_acid_site (a:as) = AminoAcidSite {
 get_points :: [AtomSite] -> [Point]
 get_points = map coord
 
-mean_pos :: [Point] -> Point
-mean_pos ps = scale_point total (1.0 / n)
-   where 
-      total = foldl add_points (Point 0 0 0) ps
-      n = fromIntegral (length ps)
-
-add_points :: Point -> Point -> Point
-add_points (Point x1 y1 z1) (Point x2 y2 z2) =
-   Point (x1 + x2) (y1 + y2) (z1 + z2)
-
-scale_point :: Point -> Double -> Point
-scale_point (Point x y z) s = Point (s * x) (s * y) (s * z)
-
-compute_sc_pos :: [AtomSite] -> Point
-compute_sc_pos = mean_pos . get_points . prep_sc
+compute_sc_pos :: [AtomSite] -> (Point, Point)
+compute_sc_pos as = (get_ca_pt as, mean_pos . get_points $ prep_sc as)
 
 prep_sc :: [AtomSite] -> [AtomSite]
 prep_sc = filter (\x -> not $ (a_type x) `elem` ["N","C","O"])
+
+get_ca_pt :: [AtomSite] -> Point
+get_ca_pt as =
+   case L.find (\a -> "Ca" == a_type a) as of
+      Nothing -> error "SCORING ERROR: alpha carbon data not avaliable"
+      Just a -> coord a
 
