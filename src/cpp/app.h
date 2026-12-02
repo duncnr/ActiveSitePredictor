@@ -6,6 +6,7 @@
 #define GLM_ENABLE_EXPERIMENTAL
 #include <glm/gtx/rotate_vector.hpp>
 #include <glm/gtx/quaternion.hpp>
+#include <algorithm> // std::sort
 
 inline glm::vec3 euler_2_dir(glm::vec2 rotation, float extrude) {
     glm::vec3 dir;
@@ -36,6 +37,11 @@ struct App {
 			points_avg += glm::vec3(point);
 		}
 		points_avg /= points.size();
+
+		// flagged molecules get priority
+		std::sort(points.begin(), points.end(), [](const glm::vec4& a, const glm::vec4& b) {
+			return a.w > b.w;
+		});
 
 		window->points_avg = points_avg;
 		window->points = points;
