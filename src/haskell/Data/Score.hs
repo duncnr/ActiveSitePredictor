@@ -7,12 +7,13 @@
 --    metric 3 (3m) scores pockets and clefts where active site are more often found 
 --
 
-module Score.hs where
+module Data.Score where
 
+import Data.Parser (AminoAcid(..))
 import Data.Aggregate
 import Data.Space3D
 
-import Data.List
+import Data.List (delete, (\\))
 
 -- (score, aa_site, [neighbors])
 type Scored = (Double, AminoAcidSite, Neighbors)
@@ -21,7 +22,7 @@ type Neighbors = [AminoAcidSite]
 
 type Motif = (Double, [AminoAcid])
 
-score_pipe :: Int -> [AminoAcidSite] -> [Scored]
+score_pipe :: Int -> [AminoAcidSite] -> [AminoAcidSite]
 score_pipe t as = score t . geom_comp . find_motifs $ init_list as as
 
 init_list :: [AminoAcidSite] -> [AminoAcidSite] -> [Scored]
@@ -67,7 +68,7 @@ find_motifs ((s,a,n):as) =
 find_motifs [] = []
 
 score_motifs :: AminoAcidSite -> Neighbors -> Double
-score_motifs a n = geom_comp a n + m2 (map aa n) (possible_motifs $ aa a) 
+score_motifs a n = m2 (map aa n) (possible_motifs $ aa a) 
 
 possible_motifs :: AminoAcid -> [Motif] 
 possible_motifs a = [ (s, delete a m) | (s,m) <- motifs, a `elem` m ]
@@ -88,39 +89,39 @@ m2 :: [AminoAcid] -> [Motif] -> Double
 m2 as ms = sum [ s | (s,m) <- ms, is_subset m as ]
    where 
       is_subset :: Eq a => [a] -> [a] -> Bool
-      is_subset sub set = null (sub // set)
+      is_subset sub set = null (sub \\ set)
 
 -- m3 :: iDk??!
 
 -- m4
 geom_comp :: [Scored] -> [Scored]
-geom_comp ((s,a,n):as) = (s * score_neighbors a n, a, n) : as)
+geom_comp ((s,a,n):as) = (s * score_neighbors a n, a, n) : as
 geom_comp [] = []
 
 score_neighbors :: AminoAcidSite -> Neighbors -> Double
 score_neighbors a n = sum [ score_arrangement a s | s <- n ]
 
 score_arrangement :: AminoAcidSite -> AminoAcidSite -> Double
-score_arrangement a n = 1 / sd * dir_comp
+score_arrangement a n = 1 / sd * dir_comp a n
    where 
-      sd = max 0.1 (side_dist a n)
+      sd = max 0.1 . magnitude $ side_dist a n
 
 dir_comp :: AminoAcidSite -> AminoAcidSite -> Double
 dir_comp a n = max 0 q1 * max 0 q2
    where
       q1 = dot_product (side_direction a) sd
-      q2 = dot_product (side_direction n) $ negate sd
+      q2 = dot_product (side_direction n) $ negate_point sd
 
       sd = side_dist a n
 
-side_dist :: AminoAcid -> AminoAcid -> Double
-side_dist = euclidean_dist (side_centroid a) (side_centroid b)
+side_dist :: AminoAcidSite -> AminoAcidSite -> Point
+side_dist a b = sub_points (side_centroid b) (side_centroid a)
 
 side_direction :: AminoAcidSite -> Point
 side_direction = normalize . side_vector
 
 side_vector :: AminoAcidSite -> Point
-side_vector a = sub_point (side_centroid a) (alpha_carbon a)
+side_vector a = sub_points (side_centroid a) (alpha_carbon a)
 
 side_centroid :: AminoAcidSite -> Point
 side_centroid = snd . side_chain_pos
@@ -130,7 +131,8 @@ alpha_carbon = fst . side_chain_pos
 
 -- score function
 score :: Int -> [Scored] -> [AminoAcidSite]
-score t = take t . map aa . quicksort_aas . regional_scores 
+score t = 
+   take t . map (\(_,a,_) -> a) . quicksort_aas . regional_scores 2.5
 
 regional_scores :: Double -> [Scored] -> [Scored]
 regional_scores h ss = [ (density h (coords a) ss, a, ns) | (_,a,ns) <- ss ]
@@ -141,11 +143,11 @@ density h p ss = sum [s * kernel (euclidean_dist p (coords a)) | (s,a,_) <- ss]
       kernel d = exp (-(d*d) / (2*h*h))
 
 quicksort_aas :: [Scored] -> [Scored]
-quicksort_aas (a:as) = 
+quicksort_aas (e@(s,a,n):as) = 
    let 
-      smaller = quicksort_aas [ x | x <- as, fst_s x <= fst_s a ]
-      bigger = quicksort_aas [ x | x <- as, fst_s x > fst_s a ]
+      smaller = quicksort_aas [ (x,y,z) | (x,y,z) <- as, x <= s ]
+      bigger = quicksort_aas [ (x,y,z) | (x,y,z) <- as, x > s ]
    in
-      bigger ++ [x] ++ smaller
+      bigger ++ [e] ++ smaller
 quicksort_aas [] = []
 

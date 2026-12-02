@@ -9,7 +9,7 @@ import Data.Space3D
 import Data.Score
 
 import Foreign (Ptr, poke, free)
-import Foreign.C.Types (CSize)
+import Foreign.C.Types (CSize, CInt)
 import Foreign.C.String (CString, peekCString)
 import Foreign.Marshal.Array
       -- implement vectors from Ca based on side-chain atoms
@@ -34,10 +34,10 @@ getActiveSite :: CString -> CInt -> Ptr CSize -> IO (Ptr Point)
 getActiveSite cid ct lp =
    do 
       id <- peekCString cid
-      t <- peekCInt ct
       d <- retrieval_pipe id
       let 
          ps = get_aa_points . score_pipe t . aggregate_pipe $ parser_pipe d
+         t = fromIntegral ct
       psp <- newArray ps
       poke lp (fromIntegral $ length ps)
       return psp

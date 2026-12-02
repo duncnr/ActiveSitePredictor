@@ -36,10 +36,13 @@ magnitude (Point x y z) = sqrt (x * x + y * y + z * z)
 euclidean_dist :: Point -> Point -> Double
 euclidean_dist a b = magnitude $ sub_points b a
 
+negate_point :: Point -> Point 
+negate_point (Point x y z) = Point (negate x) (negate y) (negate z)
+
 normalize :: Point -> Point
 normalize p
    | m == 0 = Point 0 0 0
-   | otherwise = scale_point (1 / m) p
+   | otherwise = scale_point p (1 / m)
    where 
       m = magnitude p
 
