@@ -23,6 +23,11 @@ type Neighbors = [AminoAcidSite]
 
 type Motif = (Double, [AminoAcid])
 
+-- use this
+--    after debug one function add more like:
+--    score_show t as = show . find_motifs $ init_list as as
+score_show t as = show $ init_list as as
+
 score_pipe :: Int -> [AminoAcidSite] -> [AminoAcidSite]
 score_pipe t as = score t . geom_comp . find_motifs $ init_list as as
 
