@@ -21,20 +21,18 @@ import Foreign.Marshal.Array
 
 getMap :: CString -> CInt -> Ptr CSize -> IO (Ptr Point)
 getMap cid ct lp = 
-   let ps = aggregate_pipe $ parser_pipe d
-
-   ss <- score_pipe_debug 10 ps
-
-   let pts = get_aa_points ss
-
-   psp <- newArray pts
-
-   poke lp (fromIntegral $ length pts)
-
-   return psp
-{-   do
+   do
       id <- peekCString cid
       d <- retrieval_pipe id
+      let 
+         ps = aggregate_pipe $ parser_pipe d
+      ss <- score_pipe_debug 10 ps
+      let 
+         pts = get_aa_points ss
+      psp <- newArray pts
+      poke lp (fromIntegral $ length pts)
+      return psp
+{-  
       let 
          t = fromIntegral ct
          ps = get_aa_points . score_pipe t . aggregate_pipe $ parser_pipe d

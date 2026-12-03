@@ -13,7 +13,7 @@ import Data.Parser (AminoAcid(..))
 import Data.Aggregate
 import Data.Space3D
 
-import Data.List (delete, (\\), sortOn)
+import Data.List (delete, foldl', sortOn, (\\))
 import Data.Ord (Down(..))
 
 import Control.Exception (evaluate)
@@ -191,9 +191,9 @@ regional_scores h ss = [ (density h (coords a) ss, a, ns) | (_,a,ns) <- ss ]
 density :: Double -> Point -> [Scored] -> Double
 density h p = foldl' accum 0
    where
-      accum acc (a,s,_)
+      accum acc (s,a,_)
          | d > 4 * h = acc
-         | otherwise = acc + s * kernal d
+         | otherwise = acc + s * kernel d
          where 
             d = euclidean_dist p (coords a)
 
