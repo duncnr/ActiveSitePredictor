@@ -230,7 +230,7 @@ bool Window::draw_swapchain() {
 	this->vkb_device_dispatch.cmdBindVertexBuffers(frame_data.command_buffer, 0, 1, &mesh.vertex_buffer.buffer, &offset);
 	//auto view = glm::lookAt(glm::vec3{cos(curtime * 0.0001) * 2, sin(curtime * 0.0001) * 2, 0.1f}, glm::vec3{}, glm::vec3{0, 0, -1});
 	auto view = glm::lookAt(camera_pos + points_avg, points_avg, glm::vec3{0, 0, -1});
-	auto proj = glm::perspective(glm::radians(90.0f), static_cast<float>(vkb_swapchain.extent.width) / static_cast<float>(vkb_swapchain.extent.height), 1.0f, 1000.0f);
+	auto proj = glm::perspective(glm::radians(90.0f), static_cast<float>(vkb_swapchain.extent.width) / static_cast<float>(vkb_swapchain.extent.height), 0.1f, 1000.0f);
 	MeshPushConstants constants;
 	constants.inv_view_proj = proj * view;
 	for (glm::vec4 pos : points) {
