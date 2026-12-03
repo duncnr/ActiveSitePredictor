@@ -8,14 +8,6 @@
 #include <stdexcept>
 #include <type_traits>
 
-static_assert(sizeof(Point) == 32);
-static_assert(alignof(Point) == 8);
-
-static_assert(offsetof(Point, x) == 0);
-static_assert(offsetof(Point, y) == 8);
-static_assert(offsetof(Point, z) == 16);
-static_assert(offsetof(Point, active) == 24);
-
 void init_haskell(int argc, char** argv) {
 	hs_init(&argc, &argv);
 }

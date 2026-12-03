@@ -21,7 +21,18 @@ import Foreign.Marshal.Array
 
 getMap :: CString -> CInt -> Ptr CSize -> IO (Ptr Point)
 getMap cid ct lp = 
-   do
+   let ps = aggregate_pipe $ parser_pipe d
+
+   ss <- score_pipe_debug 10 ps
+
+   let pts = get_aa_points ss
+
+   psp <- newArray pts
+
+   poke lp (fromIntegral $ length pts)
+
+   return psp
+{-   do
       id <- peekCString cid
       d <- retrieval_pipe id
       let 
@@ -30,6 +41,7 @@ getMap cid ct lp =
       psp <- newArray ps
       poke lp (fromIntegral $ length ps)
       return psp
+      -}
 
 freePoints :: Ptr a -> IO ()
 freePoints = free
@@ -60,7 +72,7 @@ main =
          a = aggregate_pipe p
       putStrLn "\nAGGREGATED"
       let
-         s = score_pipe 15 a
+         s = score_pipe 5 a
       putStrLn "\nSCORED"
       mapM_ print s
 
