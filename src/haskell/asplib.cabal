@@ -27,6 +27,7 @@ foreign-library asplib
        Data.Aggregate
        Data.Space3D
        Data.Score
+       Data.BioTypes
 
 	build-depends:
 	    base,

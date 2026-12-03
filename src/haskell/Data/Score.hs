@@ -9,9 +9,8 @@
 
 module Data.Score where
 
-import Data.Parser (AminoAcid(..))
-import Data.Aggregate
 import Data.Space3D
+import Data.BioTypes
 
 import Data.List (delete, foldl', sortOn, (\\))
 import Data.Ord (Down(..))
@@ -25,55 +24,6 @@ type Scored = (Double, AminoAcidSite, Neighbors)
 type Neighbors = [AminoAcidSite]
 
 type Motif = (Double, [AminoAcid])
-
-------------------------------------------------------------
--- use this to debug
-score_pipe_debug :: Int -> [AminoAcidSite] -> IO [AminoAcidSite]
-score_pipe_debug t as = do
-   s1 <- debug_stage "init_list" $
-      init_list as as
-
-   s2 <- debug_stage "find_motifs" $
-      find_motifs s1
-
-   s3 <- debug_stage "geom_comp" $
-      geom_comp s2
-
-   s4 <- debug_stage "regional_scores" $
-      regional_scores 3.5 s3
-
-   s5 <- debug_stage "find_actsite" $
-      find_actsite t s4
-
-   return $ map (\(_,a,_) -> a) s5
-
-debug_stage :: String -> [Scored] -> IO [Scored]
-debug_stage name ss = do
-   putStrLn $ "Beginning: " ++ name
-   hFlush stdout
-
-   n <- evaluate $ length ss
-
-   ns <- evaluate $
-      sum [ length neighbors | (_,_,neighbors) <- ss ]
-
-   total <- evaluate $
-      foldl' (\acc (s,_,_) -> acc + s) 0 ss
-
-   invalid <- evaluate $
-      length [ s | (s,_,_) <- ss,
-                   isNaN s || isInfinite s ]
-
-   putStrLn $ "Residues: " ++ show n
-   putStrLn $ "Neighbors: " ++ show ns
-   putStrLn $ "Total score: " ++ show total
-   putStrLn $ "Invalid scores: " ++ show invalid
-
-   putStrLn $ "Completed: " ++ name
-   hFlush stdout
-
-   return ss
-----------------------------------------------------------
 
 score_pipe :: Int -> [AminoAcidSite] -> [AminoAcidSite]
 score_pipe t as = score t . geom_comp . find_motifs $ init_list as as

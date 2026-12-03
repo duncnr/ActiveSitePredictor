@@ -1,22 +1,11 @@
 module Data.Aggregate
-   (AminoAcidSite(..), aggregate_pipe)
+   (aggregate_pipe)
    where
 
 import Data.Space3D
-import Data.Parser (AtomSite(..), AminoAcid(..))
+import Data.BioTypes
 
 import qualified Data.List as L
-
-data AminoAcidSite = 
-   AminoAcidSite {
-      seq_id :: !Int,
-      aa :: !AminoAcid,
-      coords :: !Point, 
-      side_chain_pos :: !(Point, Point) } 
-         -- (Ca position, side chain atom centroid)
-         --    centroid inclusive of Ca position
-   deriving 
-      (Show)
 
 aggregate_pipe :: [AtomSite] -> [AminoAcidSite]
 aggregate_pipe = convert_atoms . group_atoms

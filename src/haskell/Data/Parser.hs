@@ -1,26 +1,15 @@
 {-# LANGUAGE OverloadedStrings #-}
 
 module Data.Parser 
-   (AtomSite(..), AminoAcid(..), parser_pipe)
+   (parser_pipe)
    where
 
-------------------------------------------
--- TODO: add edge case error raising    --
-------------------------------------------
-
 import Data.Space3D
+import Data.BioTypes
+
 import qualified Data.ByteString.Lazy.Char8 as BSlc
 import Data.Char
 import Text.Read (readMaybe)
-
-data AtomSite = 
-   AtomSite {
-      a_type :: !String,
-      aa_id :: !Int,
-      aa_type :: !AminoAcid,
-      coord :: !Point }
-   deriving 
-      (Show)
 
 newtype Error = Error String
    deriving
@@ -30,11 +19,6 @@ data CIF_Token =
    ArtifactID Int | Coord Double | CIF_AminoAcid AminoAcid | CIF_Atom String
    deriving
       (Show)
-
-data AminoAcid = 
-   A | R | N | D | C | E | Q | G | H | I | L | K | M | F | P | S | T | W | Y | V
-   deriving
-      (Show, Eq)
 
 -- pipeline function 
 -- parserPipe :: BSlc.ByteString -> [Either Error Atom_Site]
