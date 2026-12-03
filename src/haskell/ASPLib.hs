@@ -16,8 +16,8 @@ import Foreign.Marshal.Array
 -- import Data.Score -- find neighbors
 
 -- cpp calls
-foreign export ccall getMap :: CString -> CInt -> Ptr CSize -> IO (Ptr Point)
-foreign export ccall freePoints :: Ptr a -> IO ()
+-- foreign export ccall getMap :: CString -> CInt -> Ptr CSize -> IO (Ptr Point)
+-- foreign export ccall freePoints :: Ptr a -> IO ()
 
 getMap :: CString -> CInt -> Ptr CSize -> IO (Ptr Point)
 getMap cid ct lp = 
@@ -29,7 +29,6 @@ getMap cid ct lp =
          ps = get_aa_points . score_pipe t . aggregate_pipe $ parser_pipe d
       psp <- newArray ps
       poke lp (fromIntegral $ length ps)
-      putStrLn "HI"
       return psp
 
 freePoints :: Ptr a -> IO ()

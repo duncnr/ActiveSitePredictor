@@ -8,12 +8,13 @@
 #include <stdexcept>
 #include <type_traits>
 
-// static_assert(std::is_standard_layout_v<Point>);
-// static_assert(sizeof(Point) == 3 * sizeof(double));
-// static_assert(alignof(Point) == alignof(double));
-// static_assert(offsetof(Point, x) == 0);
-// static_assert(offsetof(Point, y) == sizeof(double));
-// static_assert(offsetof(Point, z) == 2 * sizeof(double));
+static_assert(sizeof(Point) == 32);
+static_assert(alignof(Point) == 8);
+
+static_assert(offsetof(Point, x) == 0);
+static_assert(offsetof(Point, y) == 8);
+static_assert(offsetof(Point, z) == 16);
+static_assert(offsetof(Point, active) == 24);
 
 void init_haskell(int argc, char** argv) {
 	hs_init(&argc, &argv);
