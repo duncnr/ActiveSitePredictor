@@ -16,6 +16,9 @@ import Data.Space3D
 import Data.List (delete, (\\), sortOn)
 import Data.Ord (Down(..))
 
+import Control.Exception (evaluate)
+import System.IO (hFlush, stdout)
+
 -- (score, aa_site, [neighbors])
 type Scored = (Double, AminoAcidSite, Neighbors)
 
@@ -23,10 +26,54 @@ type Neighbors = [AminoAcidSite]
 
 type Motif = (Double, [AminoAcid])
 
--- use this
---    after debug one function add more like:
---    score_show t as = show . find_motifs $ init_list as as
-score_show t as = show $ init_list as as
+------------------------------------------------------------
+-- use this to debug
+score_pipe_debug :: Int -> [AminoAcidSite] -> IO [AminoAcidSite]
+score_pipe_debug t as = do
+   s1 <- debug_stage "init_list" $
+      init_list as as
+
+   s2 <- debug_stage "find_motifs" $
+      find_motifs s1
+
+   s3 <- debug_stage "geom_comp" $
+      geom_comp s2
+
+   s4 <- debug_stage "regional_scores" $
+      regional_scores 3.5 s3
+
+   s5 <- debug_stage "find_actsite" $
+      find_actsite t s4
+
+   return $ map (\(_,a,_) -> a) s5
+
+debug_stage :: String -> [Scored] -> IO [Scored]
+debug_stage name ss = do
+   putStrLn $ "Beginning: " ++ name
+   hFlush stdout
+
+   n <- evaluate $ length ss
+
+   ns <- evaluate $
+      sum [ length neighbors | (_,_,neighbors) <- ss ]
+
+   total <- evaluate $
+      foldl' (\acc (s,_,_) -> acc + s) 0 ss
+
+   invalid <- evaluate $
+      length [ s | (s,_,_) <- ss,
+                   isNaN s || isInfinite s ]
+
+   putStrLn $ "Residues: " ++ show n
+   putStrLn $ "Neighbors: " ++ show ns
+   putStrLn $ "Total score: " ++ show total
+   putStrLn $ "Invalid scores: " ++ show invalid
+
+   putStrLn $ "Completed: " ++ name
+   hFlush stdout
+
+   return ss
+----------------------------------------------------------
 
 score_pipe :: Int -> [AminoAcidSite] -> [AminoAcidSite]
 score_pipe t as = score t . geom_comp . find_motifs $ init_list as as
@@ -142,8 +189,14 @@ regional_scores :: Double -> [Scored] -> [Scored]
 regional_scores h ss = [ (density h (coords a) ss, a, ns) | (_,a,ns) <- ss ]
 
 density :: Double -> Point -> [Scored] -> Double
-density h p ss = sum [ s * kernel (euclidean_dist p (coords a)) | (s,a,_) <- ss ]
+density h p = foldl' accum 0
    where
+      accum acc (a,s,_)
+         | d > 4 * h = acc
+         | otherwise = acc + s * kernal d
+         where 
+            d = euclidean_dist p (coords a)
+
       kernel d = exp (- (d * d) / (2 * h * h))
 
 find_actsite :: Int -> [Scored] -> [Scored]
