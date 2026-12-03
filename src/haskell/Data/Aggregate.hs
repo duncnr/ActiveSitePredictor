@@ -51,7 +51,7 @@ prep_sc = filter (\x -> not $ (a_type x) `elem` ["N","C","O"])
 
 get_ca_pt :: [AtomSite] -> Point
 get_ca_pt as =
-   case L.find (\a -> "Ca" == a_type a) as of
+   case L.find (\a -> "CA" == a_type a) as of
       Nothing -> error "SCORING ERROR: alpha carbon data not avaliable"
       Just a -> coord a
 

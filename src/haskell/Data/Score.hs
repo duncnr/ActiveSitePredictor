@@ -31,7 +31,7 @@ init_list (a:as) check =
 init_list [] _ = []
 
 m1 :: AminoAcid -> Double
-m1 = log . (+1) . propensity 
+m1 = (/ propensity H) . propensity 
 
 propensity :: AminoAcid -> Double
 propensity H = 8.2
@@ -48,7 +48,7 @@ propensity T = 0.6
 propensity Q = 0.5
 propensity F = 0.4
 propensity M = 0.2
-propensity _ = 0.0
+propensity _ = 0.1
 
 -- should make neighborhood distance configurable
 --    7.0 = neighborhood distance, how many other amino acid centroids
@@ -86,7 +86,7 @@ motifs =
    (0.35, [K,Y])]
 
 m2 :: [AminoAcid] -> [Motif] -> Double
-m2 as ms = sum [ s | (s,m) <- ms, is_subset m as ]
+m2 as ms = 1 + sum [ s | (s,m) <- ms, is_subset m as ]
    where 
       is_subset :: Eq a => [a] -> [a] -> Bool
       is_subset sub set = null (sub \\ set)
@@ -102,7 +102,7 @@ score_neighbors :: AminoAcidSite -> Neighbors -> Double
 score_neighbors a n = sum [ score_arrangement a s | s <- n ]
 
 score_arrangement :: AminoAcidSite -> AminoAcidSite -> Double
-score_arrangement a n = 1 / sd * dir_comp a n
+score_arrangement a n = 1.0 / sd * dir_comp a n
    where 
       sd = max 0.1 . magnitude $ side_dist a n
 
@@ -110,7 +110,7 @@ dir_comp :: AminoAcidSite -> AminoAcidSite -> Double
 dir_comp a n = max 0 q1 * max 0 q2
    where
       q1 = dot_product (side_direction a) sd
-      q2 = dot_product (side_direction n) $ negate_point sd
+      q2 = dot_product (side_direction n) $ scale_point sd (-1)
 
       sd = side_dist a n
 
@@ -131,23 +131,48 @@ alpha_carbon = fst . side_chain_pos
 
 -- score function
 score :: Int -> [Scored] -> [AminoAcidSite]
-score t = 
-   take t . map (\(_,a,_) -> a) . quicksort_aas . regional_scores 2.5
+score t = map (\(_,a,_) -> a) . find_actsite t . regional_scores 3.5
 
 regional_scores :: Double -> [Scored] -> [Scored]
 regional_scores h ss = [ (density h (coords a) ss, a, ns) | (_,a,ns) <- ss ]
 
 density :: Double -> Point -> [Scored] -> Double
-density h p ss = sum [s * kernel (euclidean_dist p (coords a)) | (s,a,_) <- ss]
+density h p ss = sum [ s * kernel (euclidean_dist p (coords a)) | (s,a,_) <- ss ]
    where
-      kernel d = exp (-(d*d) / (2*h*h))
+      kernel d = exp (- (d * d) / (2 * h * h))
 
-quicksort_aas :: [Scored] -> [Scored]
-quicksort_aas (e@(s,a,n):as) = 
+find_actsite :: Int -> [Scored] -> [Scored]
+find_actsite t = quicksort_aas p2 . set_active t . quicksort_aas p1
+   where
+      p1 = (\(s1,_,_) (s2,_,_) -> s1 > s2)
+      p2 = (\(_,a1,_) (_,a2,_) -> seq_id a1 <= seq_id a2)
+
+quicksort_aas :: (Scored -> Scored -> Bool) -> [Scored] -> [Scored]
+quicksort_aas pred (a:as) = 
    let 
-      smaller = quicksort_aas [ (x,y,z) | (x,y,z) <- as, x <= s ]
-      bigger = quicksort_aas [ (x,y,z) | (x,y,z) <- as, x > s ]
+      left = quicksort_aas pred [ e | e <- as, pred e a ]
+      right = quicksort_aas pred [ e | e <- as, pred e a ]
    in
-      bigger ++ [e] ++ smaller
-quicksort_aas [] = []
+      left ++ [a] ++ right 
+quicksort_aas _ [] = []
 
+set_active :: Int -> [Scored] -> [Scored]
+set_active t ((s,a,n):as) 
+   | t /= 0 = (s, flag_point a, n) : set_active (t - 1) as
+   | otherwise = (s, flag_point a, n) : as
+   where
+      flag_point e = 
+         AminoAcidSite {
+            seq_id = seq_id e,
+            aa = aa e,
+            coords = make_active $ coords e,
+            side_chain_pos = side_chain_pos e
+         }
+      make_active p = 
+         Point { 
+            xc = xc p,
+            yc = yc p,
+            zc = zc p,
+            af = True 
+         }
+set_active _ [] = error "NOT ENOUGH AMINO ACIDS TO SCORE"

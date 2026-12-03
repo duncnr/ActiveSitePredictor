@@ -23,9 +23,9 @@ struct App {
 	glm::vec2 mouse_delta = {};
 	float extrusion = 10;
 	bool init_glfw() {
-		//if (glfwPlatformSupported(GLFW_PLATFORM_WAYLAND)) {
-		//	glfwInitHint(GLFW_PLATFORM, GLFW_PLATFORM_WAYLAND);
-		//}
+		if (glfwPlatformSupported(GLFW_PLATFORM_WAYLAND)) {
+			glfwInitHint(GLFW_PLATFORM, GLFW_PLATFORM_WAYLAND);
+		}
 
 		return glfwInit();
 	}

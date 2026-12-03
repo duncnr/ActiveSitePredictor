@@ -179,7 +179,7 @@ construct_atom_site
       a_type = a_t,
       aa_id = aa_id,
       aa_type = aa_t,
-      coord = Point x y z })
+      coord = init_point x y z })
 construct_atom_site as = Left (Error $
    "not enough or too many artifacts to parse: " ++ show (length as) ++
    "\nartifacts:\n" ++ show as)

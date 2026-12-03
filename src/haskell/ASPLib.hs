@@ -16,28 +16,17 @@ import Foreign.Marshal.Array
 -- import Data.Score -- find neighbors
 
 -- cpp calls
-foreign export ccall getMap :: CString -> Ptr CSize -> IO (Ptr Point)
+foreign export ccall getMap :: CString -> Int -> Ptr CSize -> IO (Ptr Point)
 foreign export ccall freePoints :: Ptr a -> IO ()
 
-getMap :: CString -> Ptr CSize -> IO (Ptr Point)
-getMap cid lp = 
+getMap :: CString -> Int -> Ptr CSize -> IO (Ptr Point)
+getMap cid ct lp = 
    do
       id <- peekCString cid
       d <- retrieval_pipe id
       let 
-         ps = get_aa_points . aggregate_pipe $ parser_pipe d
-      psp <- newArray ps
-      poke lp (fromIntegral $ length ps)
-      return psp
-
-getActiveSite :: CString -> CInt -> Ptr CSize -> IO (Ptr Point)
-getActiveSite cid ct lp =
-   do 
-      id <- peekCString cid
-      d <- retrieval_pipe id
-      let 
-         ps = get_aa_points . score_pipe t . aggregate_pipe $ parser_pipe d
          t = fromIntegral ct
+         ps = get_aa_points . score_pipe t . aggregate_pipe $ parser_pipe d
       psp <- newArray ps
       poke lp (fromIntegral $ length ps)
       return psp
@@ -47,19 +36,31 @@ freePoints = free
 
 get_aa_points :: [AminoAcidSite] -> [Point]
 get_aa_points = map coords
+
+get_aa_snds :: [(Double, AminoAcidSite)] -> [Point]
+get_aa_snds = map (\(s,a) -> coords a)
  
-debug_pipe :: String -> IO [Point]
-debug_pipe id =
+-- debug_pipe :: String -> Int -> IO ([(Double, AminoAcidSite)])
+debug_pipe id t =
    do
       d <- retrieval_pipe id
-      return (get_aa_points $ aggregate_pipe $ parser_pipe d)
+      return . score_pipe t . aggregate_pipe $ parser_pipe d
 
 main :: IO ()
 main =
    do
       putStrLn "Enter RCSB protein ID: "
       id <- getLine
-      putStrLn "First 10: "
-      as <- debug_pipe id
-      mapM_ print $ (take 10 $ as)
+      d <- retrieval_pipe id
+      putStrLn "\nRETRIEVED"
+      let 
+         p = parser_pipe d
+      putStrLn "\nPARSED"
+      let
+         a = aggregate_pipe p
+      putStrLn "\nAGGREGATED"
+      let
+         s = score_pipe 15 a
+      putStrLn "\nSCORED"
+      mapM_ print s
 
