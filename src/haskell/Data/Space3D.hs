@@ -84,15 +84,11 @@ dot_product p1 p2 = x1 * x2 + y1 * y2 + z1 * z2
 scale_point :: Point -> Double -> Point
 scale_point p s = 
    Point { 
-      xc = s * x,
-      yc = s * y,
-      zc = s * z,
+      xc = s * xc p,
+      yc = s * yc p,
+      zc = s * zc p,
       af = af p
    }
-   where 
-      x = xc p
-      y = yc p
-      z = zc p
 
 add_points :: Point -> Point -> Point
 add_points p1 p2 = 

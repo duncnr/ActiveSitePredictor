@@ -13,7 +13,8 @@ import Data.Parser (AminoAcid(..))
 import Data.Aggregate
 import Data.Space3D
 
-import Data.List (delete, (\\))
+import Data.List (delete, (\\), sortOn)
+import Data.Ord (Down(..))
 
 -- (score, aa_site, [neighbors])
 type Scored = (Double, AminoAcidSite, Neighbors)
@@ -95,8 +96,7 @@ m2 as ms = 1 + sum [ s | (s,m) <- ms, is_subset m as ]
 
 -- m4
 geom_comp :: [Scored] -> [Scored]
-geom_comp ((s,a,n):as) = (s * score_neighbors a n, a, n) : as
-geom_comp [] = []
+geom_comp = map (\(s,a,n) -> (s * score_neighbors a n, a, n))
 
 score_neighbors :: AminoAcidSite -> Neighbors -> Double
 score_neighbors a n = sum [ score_arrangement a s | s <- n ]
@@ -112,7 +112,7 @@ dir_comp a n = max 0 q1 * max 0 q2
       q1 = dot_product (side_direction a) sd
       q2 = dot_product (side_direction n) $ scale_point sd (-1)
 
-      sd = side_dist a n
+      sd = normalize $ side_dist a n
 
 side_dist :: AminoAcidSite -> AminoAcidSite -> Point
 side_dist a b = sub_points (side_centroid b) (side_centroid a)
@@ -142,37 +142,15 @@ density h p ss = sum [ s * kernel (euclidean_dist p (coords a)) | (s,a,_) <- ss 
       kernel d = exp (- (d * d) / (2 * h * h))
 
 find_actsite :: Int -> [Scored] -> [Scored]
-find_actsite t = quicksort_aas p2 . set_active t . quicksort_aas p1
+find_actsite t = sortOn p2 . set_active t . sortOn p1
    where
-      p1 = (\(s1,_,_) (s2,_,_) -> s1 > s2)
-      p2 = (\(_,a1,_) (_,a2,_) -> seq_id a1 <= seq_id a2)
-
-quicksort_aas :: (Scored -> Scored -> Bool) -> [Scored] -> [Scored]
-quicksort_aas pred (a:as) = 
-   let 
-      left = quicksort_aas pred [ e | e <- as, pred e a ]
-      right = quicksort_aas pred [ e | e <- as, pred e a ]
-   in
-      left ++ [a] ++ right 
-quicksort_aas _ [] = []
+      p1 = (\(s,_,_) -> Down s)
+      p2 = (\(_,a,_) -> seq_id a)
 
 set_active :: Int -> [Scored] -> [Scored]
 set_active t ((s,a,n):as) 
    | t /= 0 = (s, flag_point a, n) : set_active (t - 1) as
-   | otherwise = (s, flag_point a, n) : as
+   | otherwise = (s,a,n) : as
    where
-      flag_point e = 
-         AminoAcidSite {
-            seq_id = seq_id e,
-            aa = aa e,
-            coords = make_active $ coords e,
-            side_chain_pos = side_chain_pos e
-         }
-      make_active p = 
-         Point { 
-            xc = xc p,
-            yc = yc p,
-            zc = zc p,
-            af = True 
-         }
-set_active _ [] = error "NOT ENOUGH AMINO ACIDS TO SCORE"
+      flag_point e = e { coords = (coords e) { af = True } }
+set_active _ [] = []
