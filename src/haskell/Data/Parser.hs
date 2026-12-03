@@ -15,10 +15,10 @@ import Text.Read (readMaybe)
 
 data AtomSite = 
    AtomSite {
-      a_type :: String,
-      aa_id :: Int,
-      aa_type :: AminoAcid,
-      coord :: Point }
+      a_type :: !String,
+      aa_id :: !Int,
+      aa_type :: !AminoAcid,
+      coord :: !Point }
    deriving 
       (Show)
 

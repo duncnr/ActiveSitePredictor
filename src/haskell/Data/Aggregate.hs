@@ -9,10 +9,10 @@ import qualified Data.List as L
 
 data AminoAcidSite = 
    AminoAcidSite {
-      seq_id :: Int,
-      aa :: AminoAcid,
-      coords :: Point, 
-      side_chain_pos :: (Point, Point) } 
+      seq_id :: !Int,
+      aa :: !AminoAcid,
+      coords :: !Point, 
+      side_chain_pos :: !(Point, Point) } 
          -- (Ca position, side chain atom centroid)
          --    centroid inclusive of Ca position
    deriving 
@@ -23,9 +23,7 @@ aggregate_pipe = convert_atoms . group_atoms
 
 -- break records based on amino acid id number
 group_atoms :: [AtomSite] -> [[AtomSite]]
-group_atoms (a:as) = takeWhile (\x -> (aa_id x) == (aa_id a)) as :
-   (group_atoms $ dropWhile (\x -> (aa_id x) == (aa_id a)) as)
-group_atoms [] = []
+group_atoms = L.groupBy (\a b -> aa_id a == aa_id b)
 
 -- converts grouped atom sites into amino acids
 convert_atoms :: [[AtomSite]] -> [AminoAcidSite]
