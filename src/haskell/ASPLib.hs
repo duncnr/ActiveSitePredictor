@@ -19,11 +19,11 @@ foreign export ccall getMap :: CString -> CInt -> Ptr CSize -> IO (Ptr Point)
 foreign export ccall freePoints :: Ptr a -> IO ()
 
 getMap :: CString -> CInt -> Ptr CSize -> IO (Ptr Point)
-getMap cid ct lp = 
+getMap cid ct lp =
    do
       id <- peekCString cid
       d <- retrieval_pipe id
-      let 
+      let
          t = fromIntegral ct
          ps = get_aa_points . score_pipe t . aggregate_pipe $ parser_pipe d
       psp <- newArray ps
@@ -38,7 +38,7 @@ get_aa_points = map coords
 
 get_aa_snds :: [(Double, AminoAcidSite)] -> [Point]
 get_aa_snds = map (\(s,a) -> coords a)
- 
+
 -- debug_pipe :: String -> Int -> IO ([(Double, AminoAcidSite)])
 debug_pipe id t =
    do
@@ -52,7 +52,7 @@ main =
       id <- getLine
       d <- retrieval_pipe id
       putStrLn "\nRETRIEVED"
-      let 
+      let
          p = parser_pipe d
       putStrLn "\nPARSED"
       let
@@ -62,4 +62,3 @@ main =
          s = score_pipe 5 a
       putStrLn "\nSCORED"
       mapM_ print s
-

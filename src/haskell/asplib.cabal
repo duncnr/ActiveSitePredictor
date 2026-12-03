@@ -11,8 +11,9 @@ foreign-library asplib
 	-- required definitions for windows
 	if os(Windows)
 		mod-def-file: asplib-def.def
-	if os(Windows)
 		options: standalone
+		ghc-options:
+			-fno-PIC
 
 	if os(Linux)
 		ghc-options:
